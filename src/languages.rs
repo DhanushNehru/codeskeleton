@@ -205,7 +205,7 @@ const C_SPEC: LanguageSpec = LanguageSpec {
 const RUBY_SPEC: LanguageSpec = LanguageSpec {
     class_types: &["class", "module"],
     function_types: &["method", "singleton_method"],
-    import_types: &[],
+    import_types: &["call"],
     call_types: &["call"],
     name_field: "name",
     body_field: "body",

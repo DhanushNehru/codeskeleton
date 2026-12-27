@@ -283,6 +283,7 @@ fn extract_import(node: tree_sitter::Node, source: &[u8], lang: SupportedLanguag
         SupportedLanguage::Go => extract_go_import(node, source),
         SupportedLanguage::Java => extract_java_import(node, source),
         SupportedLanguage::C => extract_c_import(node, source),
+        SupportedLanguage::Ruby => extract_ruby_import(node, source),
     }
 }
 
@@ -478,4 +479,24 @@ fn walk_calls_in_range(
             extraction,
         );
     }
+}
+
+fn extract_ruby_import(node: tree_sitter::Node, source: &[u8]) -> Option<String> {
+    let method = node.child_by_field_name("method")?;
+    if !matches!(node_text(method, source), "require" | "require_relative") {
+        return None;
+    }
+    let arguments = node.child_by_field_name("arguments")?;
+    let mut cursor = arguments.walk();
+    let argument = arguments.named_children(&mut cursor).next()?;
+    if argument.kind() != "string" {
+        return None;
+    }
+    let literal = node_text(argument, source);
+    let value = literal.strip_prefix('"').and_then(|s| s.strip_suffix('"'))
+        .or_else(|| literal.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))?;
+    if value.contains("#{") || value.is_empty() {
+        return None;
+    }
+    Some(value.to_string())
 }

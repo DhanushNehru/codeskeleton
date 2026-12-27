@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 /// Code file extensions we know how to parse via tree-sitter.
 const CODE_EXTENSIONS: &[&str] = &[
-    "py", "js", "jsx", "ts", "tsx", "rs", "go", "java", "c", "h",
+    "py", "js", "jsx", "ts", "tsx", "rs", "go", "java", "c", "h", "rb",
 ];
 
 /// Collect all parseable source files under `root`.
@@ -64,6 +64,7 @@ mod tests {
         assert!(CODE_EXTENSIONS.contains(&"py"));
         assert!(CODE_EXTENSIONS.contains(&"rs"));
         assert!(CODE_EXTENSIONS.contains(&"go"));
+        assert!(CODE_EXTENSIONS.contains(&"rb"));
         assert!(!CODE_EXTENSIONS.contains(&"txt"));
         assert!(!CODE_EXTENSIONS.contains(&"md"));
     }

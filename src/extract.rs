@@ -500,3 +500,19 @@ fn extract_ruby_import(node: tree_sitter::Node, source: &[u8]) -> Option<String>
     }
     Some(value.to_string())
 }
+
+#[cfg(test)]
+mod ruby_extraction_tests {
+    use super::{extract_file, SupportedLanguage};
+    use std::path::Path;
+
+    #[test]
+    fn extracts_ruby_definitions_and_requires() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/example.rb");
+        let extraction = extract_file(&path, SupportedLanguage::Ruby).unwrap();
+        for label in ["Example", "run", "build"] {
+            assert!(extraction.nodes.iter().any(|node| node.label.contains(label)));
+        }
+        assert!(extraction.edges.iter().any(|edge| edge.target.contains("json")));
+    }
+}

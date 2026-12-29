@@ -159,7 +159,7 @@ const RUST_SPEC: LanguageSpec = LanguageSpec {
 };
 
 const GO_SPEC: LanguageSpec = LanguageSpec {
-    class_types: &["type_declaration"],
+    class_types: &["type_spec"],
     function_types: &["function_declaration", "method_declaration"],
     import_types: &["import_declaration"],
     call_types: &["call_expression"],

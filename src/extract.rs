@@ -118,6 +118,12 @@ fn walk_node(
 
     // ── Classes / Structs / Traits ───────────────────────────────────
     if spec.class_types.contains(&kind) {
+        // A Go declaration can group multiple named types, not all of them structs.
+        if kind == "type_spec"
+            && node.child_by_field_name("type").map(|ty| ty.kind()) != Some("struct_type")
+        {
+            return;
+        }
         if let Some(name) = resolve_name(node, source, spec) {
             let class_nid = make_id(&[stem, &name]);
             let line = node.start_position().row + 1;
@@ -127,7 +133,7 @@ fn walk_node(
                 "trait_item" => NodeKind::Trait,
                 "interface_declaration" => NodeKind::Interface,
                 "enum_item" => NodeKind::Enum,
-                "type_declaration" => NodeKind::Struct, // Go types
+                "type_spec" => NodeKind::Struct,
                 _ => NodeKind::Class,
             };
 
@@ -243,6 +249,16 @@ fn resolve_name(node: tree_sitter::Node, source: &[u8], spec: &LanguageSpec) -> 
         let text = node_text(name_node, source);
         if !text.is_empty() {
             return Some(text.to_string());
+        }
+    }
+    // C nests a function name inside declarators; don't pick a parameter name.
+    if node.kind() == "function_definition" {
+        let mut declarator = node.child_by_field_name("declarator")?;
+        while let Some(inner) = declarator.child_by_field_name("declarator") {
+            declarator = inner;
+        }
+        if declarator.kind() == "identifier" {
+            return Some(node_text(declarator, source).to_string());
         }
     }
     // Fallback: look for specific child types

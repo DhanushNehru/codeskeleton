@@ -17,6 +17,7 @@ pub enum SupportedLanguage {
     Go,
     Java,
     C,
+    Ruby,
 }
 
 impl SupportedLanguage {
@@ -31,6 +32,7 @@ impl SupportedLanguage {
             "go" => Some(Self::Go),
             "java" => Some(Self::Java),
             "c" | "h" => Some(Self::C),
+            "rb" => Some(Self::Ruby),
             _ => None,
         }
     }
@@ -46,6 +48,7 @@ impl SupportedLanguage {
             Self::Go => tree_sitter_go::LANGUAGE.into(),
             Self::Java => tree_sitter_java::LANGUAGE.into(),
             Self::C => tree_sitter_c::LANGUAGE.into(),
+            Self::Ruby => tree_sitter_ruby::LANGUAGE.into(),
         }
     }
 
@@ -59,6 +62,7 @@ impl SupportedLanguage {
             Self::Go => GO_SPEC,
             Self::Java => JAVA_SPEC,
             Self::C => C_SPEC,
+            Self::Ruby => RUBY_SPEC,
         }
     }
 
@@ -73,6 +77,7 @@ impl SupportedLanguage {
             Self::Go => "Go",
             Self::Java => "Java",
             Self::C => "C",
+            Self::Ruby => "Ruby",
         }
     }
 }
@@ -196,3 +201,33 @@ const C_SPEC: LanguageSpec = LanguageSpec {
     call_function_field: "function",
     function_label_parens: true,
 };
+
+const RUBY_SPEC: LanguageSpec = LanguageSpec {
+    class_types: &["class", "module"],
+    function_types: &["method", "singleton_method"],
+    import_types: &["call"],
+    call_types: &["call"],
+    name_field: "name",
+    body_field: "body",
+    name_fallback_types: &[],
+    body_fallback_types: &[],
+    call_function_field: "method",
+    function_label_parens: true,
+};
+
+#[cfg(test)]
+mod ruby_tests {
+    use super::SupportedLanguage;
+
+    #[test]
+    fn ruby_extension_and_grammar() {
+        let language = SupportedLanguage::from_extension("rb").unwrap();
+        assert_eq!(language.name(), "Ruby");
+        assert!(language.spec().function_types.contains(&"singleton_method"));
+
+        let mut parser = tree_sitter::Parser::new();
+        parser.set_language(&language.ts_language()).unwrap();
+        let tree = parser.parse("class Example\n  def run\n    puts 'hi'\n  end\nend\n", None).unwrap();
+        assert!(!tree.root_node().has_error());
+    }
+}
